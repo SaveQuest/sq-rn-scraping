@@ -39,11 +39,15 @@ export class QueryDate {
             throw new SqDomainError(`올바르지 않은 월입니다 (${month})`)
         }
 
-        const lastDay = new Date(year, month - 1, 0).getDay()
+        const lastDay = new Date(year, month - 1, 0).getDate()
         const validDay = 1 <= day && day <= lastDay
         if (!validDay) {
             throw new SqDomainError(`올바르지 않은 일입니다 (${month})`)
         }
+    }
+
+    toDateString() {
+        return `${this.year}${this.month.toString().padStart(2, "0")}${this.day.toString().padStart(2, "0")}`
     }
 }
 

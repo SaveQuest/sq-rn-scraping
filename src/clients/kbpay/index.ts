@@ -1,7 +1,7 @@
 import { VestPIN } from "../../auth/vestpin"
 import { SqClientError, SqDomainError } from "../../errors"
 import { HttpClient } from "../../http"
-import { Telecom } from "../../models"
+import { QueryRange, Telecom, TxItem } from "../../models"
 import { generateRandomPIN } from "../../utils"
 import type { KBPayState, UserSMSAuthInfo } from "./models"
 import qs from "qs"
@@ -144,8 +144,8 @@ export class KBPayClient {
         const seedRes = await this.http.instance.post("https://m.kbcard.com/CMN/API/MOBMCXOBCZZC0017?responseContentType=json",
             vestPin.makeReqSeedReq(this.state.vestPinRid, this.state.vestPinHRid)
         ).then(res => res.data)
-        
-        if(seedRes.errCode !== 0) {
+
+        if (seedRes.errCode !== 0) {
             throw new SqClientError("SEED를 가져오는데 실패했습니다.")
         }
 
@@ -174,6 +174,57 @@ export class KBPayClient {
             prmChallengeSignature: req1.challengeSignature,
             prmReferrerKey: seedRes.referrerKey,
         })
+    }
+
+    async fetchTxList(range: QueryRange): Promise<TxItem[]> {
+        let seq = 0;
+        const list = [];
+
+        while (1) {
+            console.log("request", seq)
+            await this.http.instance.get("https://m.kbcard.com/MKB/DVIEW/KMBM0001")
+
+            const res = await this.http.instance.post("https://m.kbcard.com/MKB/API/KMBM0001?responseContentType=json&mainCC=a",
+                "" + new URLSearchParams({
+                    cardSeq: String(seq),
+                    startDate: range.startQueryDate.toDateString(),
+                    endDate: range.endQueryDate.toDateString()
+                })
+            )
+
+            const data = res?.data!
+
+            if (data.resultCode !== "UCXH0000") break
+
+            // TODO: 함수로 분리
+            const [year, month, day] = data.allowDate.split(".")
+            const time = data.allowTime
+
+            const date = new Date(`20${year}-${month}-${day}T${time}Z`)
+            date.setHours(date.getHours() - 9); // kb가 주는건 kst로 간주하고 -9
+            // 
+
+            const isDomestic = data.domesticOverseaDstic === "1" // 1: 국내, 2: 해외, 다른 값은 아마 없을 것으로 사료.
+            const isForeign = data.domesticOverseaDstic === "2"
+
+            list.push(
+                {
+                    cardIssuer: "KB",
+                    approvalNumber: data.allowNo,
+                    approvalTime: date.getTime() / 1000 | 0,
+                    amount: isDomestic ? parseInt(data.athorAmt.replaceAll(",", "")) : ((parseFloat(data.aplyExrt.replaceAll(",", "")) * data.ovsBilAmt) | 0),
+                    merchant: {
+                        id: data.storeNo,
+                        name: data.storeName,
+                        isForeign,
+                        businessNumber: data.storeBusinessNo
+                    },
+                } as TxItem
+            )
+            seq++
+        }
+
+        return list
     }
 
     serialize() {

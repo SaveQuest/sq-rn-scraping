@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, StyleSheet, TextInput, View } from 'react-native';
 import { KBPayClient, Telecom } from "sq-rn-scraping"
+import { QueryDate, QueryRange } from '../../src/models';
 
 export default function App() {
   const [client,] = useState(() => new KBPayClient())
@@ -27,12 +28,21 @@ export default function App() {
     console.log(client.serialize())
   }
 
-  const login = async() => {
+  const login = async () => {
     await client.login()
   }
 
-  const fetchUserInfo = async () => {
-    console.log(await client.fetchLoginedUserInfo())
+  const serialize = async () => {
+    console.log(client.serialize())
+  }
+
+  const fetchTx = async () => {
+    console.log(await client.fetchTxList(
+      new QueryRange(
+        new QueryDate(2024, 8, 1),
+        new QueryDate(2024, 9, 1),
+      )
+    ))
   }
 
   return (
@@ -41,10 +51,11 @@ export default function App() {
       <TextInput placeholder="CODE" onChangeText={(txt) => setCode(txt)} value={code} />
       <Button title='Reg STEP2' onPress={step2}></Button>
       <Button title='Reg STEP3' onPress={step3}></Button>
+      <Button title='Serialize' onPress={serialize}></Button>
 
       <Button title='login' onPress={login}></Button>
 
-      <Button title='fetchInfo' onPress={fetchUserInfo}></Button>
+      <Button title='fetchTx' onPress={fetchTx}></Button>
 
     </View>
   );
