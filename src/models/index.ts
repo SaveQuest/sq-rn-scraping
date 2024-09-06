@@ -16,8 +16,8 @@ export type Telecom = typeof Telecom[keyof typeof Telecom];
 export interface Merchant {
     id: string
     name: string
-    category: string
-    businessNumber: string
+    isForeign: boolean
+    businessNumber?: string
 }
 
 export interface TxItem {
