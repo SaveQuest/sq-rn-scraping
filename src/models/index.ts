@@ -7,8 +7,12 @@ export const CardIssuer = {
 export type CardIssuer = typeof CardIssuer[keyof typeof CardIssuer];
 
 export const Telecom = {
-    SKT: "SKT",
-    KT: "KT",
+    SKT: 1,
+    KT: 2,
+    LGU_PLUS: 3,
+    SKT_MVNO: 4,
+    KT_MVNO: 5,
+    LGU_PLUS_MVNO: 6,
 } as const
 export type Telecom = typeof Telecom[keyof typeof Telecom];
 

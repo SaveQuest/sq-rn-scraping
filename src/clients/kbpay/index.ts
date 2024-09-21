@@ -1,7 +1,7 @@
 import { VestPIN } from "../../auth/vestpin"
 import { SqClientError, SqDomainError } from "../../errors"
 import { HttpClient } from "../../http"
-import { QueryRange, Telecom, TxItem } from "../../models"
+import { QueryRange, TxItem } from "../../models"
 import { generateRandomPIN } from "../../utils"
 import type { KBPayState, UserSMSAuthInfo } from "./models"
 import qs from "qs"
@@ -32,12 +32,6 @@ export class KBPayClient {
             throw new SqDomainError("주민등록번호가 올바르지 않습니다")
         }
 
-        let telecomType;
-        if (telecom === Telecom.SKT) {
-            telecomType = "1"
-        } else {
-            throw new SqClientError("지원하지 않는 통신사입니다")
-        }
 
         await this.http.instance.get("https://m.kbcard.com/CMN/DVIEW/MOBMCXOHMLGC0032")
         const resp = await this.http.instance.post("https://m.kbcard.com/CMN/API/MODMCXHIACMC0014?isAjax=Y&isNoFrame=Y&responseContentType=json&mainCC=a&smsAttackCheck=Y", qs.stringify({
@@ -45,7 +39,7 @@ export class KBPayClient {
             smsUserSsno1: rrn.substring(0, 6),
             smsUserSsno2: rrn.substring(6, 7),
             phoneNo: phoneNo,
-            telCom: telecomType,
+            telCom: telecom,
             orderType: "2",
             selfCertnResnNo: "15",
         })).then(res => res.data)
@@ -55,7 +49,7 @@ export class KBPayClient {
             smsUserSsno1: rrn.substring(0, 6),
             smsUserSsno2: rrn.substring(6, 7),
             phoneNo: phoneNo,
-            telCom: telecomType,
+            telCom: telecom,
             orderType: "2",
             selfCertnResnNo: "15",
         })
@@ -69,19 +63,13 @@ export class KBPayClient {
         code: string,
         { name, rrn, phoneNo, telecom }: UserSMSAuthInfo
     ) {
-        let telecomType;
-        if (telecom === Telecom.SKT) {
-            telecomType = "1"
-        } else {
-            throw new SqClientError("지원하지 않는 통신사입니다")
-        }
 
         const resp = await this.http.instance.post("https://m.kbcard.com/CMN/API/MODMCXHIACMC0014?isAjax=Y&isNoFrame=Y&responseContentType=json&mainCC=b", qs.stringify({
             userNm1: name,
             smsUserSsno1: rrn.substring(0, 6),
             smsUserSsno2: rrn.substring(6, 7),
             phoneNo: phoneNo,
-            telCom: telecomType,
+            telCom: telecom,
             orderType: "2",
             selfCertnResnNo: "15",
             cphnCertnNo: code
@@ -202,7 +190,7 @@ export class KBPayClient {
 
             const date = new Date(`20${year}-${month}-${day}T${time}Z`)
             date.setHours(date.getHours() - 9); // kb가 주는건 kst로 간주하고 -9
-            // 
+            //
 
             const isDomestic = data.domesticOverseaDstic === "1" // 1: 국내, 2: 해외, 다른 값은 아마 없을 것으로 사료.
             const isForeign = data.domesticOverseaDstic === "2"
